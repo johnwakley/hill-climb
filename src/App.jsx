@@ -8,16 +8,72 @@ const INITIAL_TASKS = [
   { id: 4, name: 'Audit Logs', progress: 0.18 },
 ]
 
+const INITIAL_TOUCHPOINTS = [
+  {
+    id: 'internal-preview',
+    label: 'Internal Preview',
+    summary: 'Team dogfooding begins',
+    progress: 0.22,
+    date: 'Mar 04',
+  },
+  {
+    id: 'beta-launch',
+    label: 'Beta Launch',
+    summary: 'First customers invited',
+    progress: 0.48,
+    date: 'Mar 21',
+  },
+  {
+    id: 'ga-release',
+    label: 'GA Release',
+    summary: 'Public launch window',
+    progress: 0.72,
+    date: 'Apr 08',
+  },
+  {
+    id: 'adoption-target',
+    label: 'Adoption Target',
+    summary: '50% active usage goal',
+    progress: 0.9,
+    date: 'Apr 30',
+  },
+]
+
 function App() {
   const [tasks, setTasks] = useState(INITIAL_TASKS)
   const [selectedTaskId, setSelectedTaskId] = useState(INITIAL_TASKS[0]?.id ?? null)
   const [newTaskName, setNewTaskName] = useState('')
+  const [touchpoints, setTouchpoints] = useState(INITIAL_TOUCHPOINTS)
+  const [newTouchpoint, setNewTouchpoint] = useState({
+    label: '',
+    summary: '',
+    date: '',
+    progress: 50,
+  })
 
   const totals = useMemo(() => {
     const uphill = tasks.filter((task) => task.progress < 0.5).length
     const downhill = tasks.length - uphill
     return { uphill, downhill }
   }, [tasks])
+
+  const selectedTask = useMemo(
+    () => tasks.find((task) => task.id === selectedTaskId) ?? null,
+    [tasks, selectedTaskId],
+  )
+
+  const upcomingTouchpointId = useMemo(() => {
+    if (!selectedTask) return null
+    const upcoming = [...touchpoints]
+      .filter((point) => point.progress > selectedTask.progress)
+      .sort((a, b) => a.progress - b.progress)[0]
+    return upcoming?.id ?? null
+  }, [selectedTask, touchpoints])
+
+  const upcomingTouchpoint = useMemo(
+    () => touchpoints.find((point) => point.id === upcomingTouchpointId) ?? null,
+    [touchpoints, upcomingTouchpointId],
+  )
 
   const handleProgressChange = (id, progress) => {
     setTasks((prev) =>
@@ -43,6 +99,62 @@ function App() {
       return nextTasks
     })
     setNewTaskName('')
+  }
+
+  const handleTouchpointFieldChange = (id, field, value) => {
+    setTouchpoints((prev) =>
+      prev.map((point) =>
+        point.id === id ? { ...point, [field]: value } : point,
+      ),
+    )
+  }
+
+  const handleTouchpointProgressChange = (id, progress) => {
+    if (!Number.isFinite(progress)) {
+      return
+    }
+    const normalized = clamp(progress)
+    setTouchpoints((prev) =>
+      prev.map((point) =>
+        point.id === id
+          ? { ...point, progress: normalized }
+          : point,
+      ),
+    )
+  }
+
+  const handleNewTouchpointChange = (field, value) => {
+    setNewTouchpoint((prev) => ({
+      ...prev,
+      [field]: field === 'progress' ? Number(value) : value,
+    }))
+  }
+
+  const handleAddTouchpoint = (event) => {
+    event.preventDefault()
+    const label = newTouchpoint.label.trim()
+    const summary = newTouchpoint.summary.trim()
+    const date = newTouchpoint.date.trim()
+    if (!label) return
+
+    const percentValue = Number(newTouchpoint.progress)
+    const progress = clamp(Number.isFinite(percentValue) ? percentValue / 100 : 0.5)
+
+    const newPoint = {
+      id: `touchpoint-${Date.now()}`,
+      label,
+      summary,
+      date,
+      progress,
+    }
+
+    setTouchpoints((prev) => [...prev, newPoint])
+    setNewTouchpoint({
+      label: '',
+      summary: '',
+      date: '',
+      progress: 50,
+    })
   }
 
   return (
@@ -71,6 +183,9 @@ function App() {
             selectedTaskId={selectedTaskId}
             onSelect={handleSelectTask}
             onProgressChange={handleProgressChange}
+            onTouchpointProgressChange={handleTouchpointProgressChange}
+            touchpoints={touchpoints}
+            highlightedTouchpointId={upcomingTouchpointId}
           />
         </section>
 
@@ -126,13 +241,139 @@ function App() {
               </div>
             </form>
           </section>
+
+          <section className="ttv-card">
+            <div className="ttv-card__header">
+              <h2>Time to Value milestones</h2>
+              {selectedTask && upcomingTouchpoint ? (
+                <p className="ttv-card__hint">
+                  Next up for <strong>{selectedTask.name}</strong>: {upcomingTouchpoint.label}
+                </p>
+              ) : (
+                <p className="ttv-card__hint">
+                  Keep milestones aligned with customer value moments.
+                </p>
+              )}
+            </div>
+
+            <ul className="ttv-card__list">
+              {touchpoints.map((point) => {
+                const percent = Math.round(point.progress * 100)
+                const isHighlighted = point.id === upcomingTouchpointId
+                return (
+                  <li
+                    key={point.id}
+                    className={[
+                      'ttv-touchpoint',
+                      isHighlighted && 'is-highlighted',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    <div className="ttv-touchpoint__row">
+                      <label className="ttv-touchpoint__field">
+                        <span>Label</span>
+                        <input
+                          type="text"
+                          value={point.label}
+                          onChange={(event) =>
+                            handleTouchpointFieldChange(point.id, 'label', event.target.value)
+                          }
+                        />
+                      </label>
+                      <label className="ttv-touchpoint__field">
+                        <span>Date</span>
+                        <input
+                          type="text"
+                          value={point.date}
+                          onChange={(event) =>
+                            handleTouchpointFieldChange(point.id, 'date', event.target.value)
+                          }
+                          placeholder="Apr 08"
+                        />
+                      </label>
+                    </div>
+
+                    <label className="ttv-touchpoint__field">
+                      <span>Summary</span>
+                      <input
+                        type="text"
+                        value={point.summary}
+                        onChange={(event) =>
+                          handleTouchpointFieldChange(point.id, 'summary', event.target.value)
+                        }
+                        placeholder="Why this milestone matters"
+                      />
+                    </label>
+
+                    <div className="ttv-touchpoint__placement">
+                      <span className="ttv-touchpoint__percent">{percent}% along the hill</span>
+                      <span className="ttv-touchpoint__hint">Drag the marker to adjust</span>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+
+            <form className="add-touchpoint-form" onSubmit={handleAddTouchpoint}>
+              <label htmlFor="new-touchpoint-label">Add milestone</label>
+              <div className="add-touchpoint-form__grid">
+                <input
+                  id="new-touchpoint-label"
+                  type="text"
+                  value={newTouchpoint.label}
+                  onChange={(event) => handleNewTouchpointChange('label', event.target.value)}
+                  placeholder="Launch announcement"
+                />
+                <input
+                  type="text"
+                  value={newTouchpoint.summary}
+                  onChange={(event) => handleNewTouchpointChange('summary', event.target.value)}
+                  placeholder="Who benefits?"
+                />
+                <input
+                  type="text"
+                  value={newTouchpoint.date}
+                  onChange={(event) => handleNewTouchpointChange('date', event.target.value)}
+                  placeholder="May 10"
+                />
+              </div>
+              <div className="add-touchpoint-form__controls">
+                <div className="add-touchpoint-form__slider">
+                  <input
+                    id="new-touchpoint-progress"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={newTouchpoint.progress}
+                    onChange={(event) =>
+                      handleNewTouchpointChange('progress', Number(event.target.value))
+                    }
+                  />
+                  <span>{Math.round(newTouchpoint.progress)}% along the hill</span>
+                </div>
+                <button type="submit" className="secondary-button">
+                  Add milestone
+                </button>
+              </div>
+            </form>
+          </section>
         </aside>
       </main>
     </div>
   )
 }
 
-function HillChart({ tasks, onProgressChange, onSelect, selectedTaskId }) {
+function HillChart({
+  tasks,
+  onProgressChange,
+  onSelect,
+  selectedTaskId,
+  touchpoints,
+  highlightedTouchpointId,
+  onTouchpointProgressChange,
+}) {
   const svgRef = useRef(null)
   const [draggingId, setDraggingId] = useState(null)
   const width = 720
@@ -265,6 +506,13 @@ function HillChart({ tasks, onProgressChange, onSelect, selectedTaskId }) {
           )
         })}
       </svg>
+      <TTVSwimlane
+        touchpoints={touchpoints}
+        width={width}
+        paddingX={paddingX}
+        highlightedTouchpointId={highlightedTouchpointId}
+        onProgressChange={onTouchpointProgressChange}
+      />
     </div>
   )
 }
@@ -290,6 +538,133 @@ function bellCurveHeight(progress) {
   const edgeGaussian = Math.exp(-((0 - center) ** 2) / (2 * variance))
   const normalized = (gaussian - edgeGaussian) / (1 - edgeGaussian)
   return clamp(normalized, 0, 1)
+}
+
+function TTVSwimlane({
+  touchpoints,
+  width,
+  paddingX,
+  highlightedTouchpointId,
+  onProgressChange,
+}) {
+  if (!touchpoints || touchpoints.length === 0) {
+    return null
+  }
+
+  const trackRef = useRef(null)
+  const [draggingId, setDraggingId] = useState(null)
+  const paddingRatio = width > 0 ? paddingX / width : 0
+  const usableRatio = Math.max(0, 1 - paddingRatio * 2)
+
+  const getNormalizedFromClientX = (clientX) => {
+    if (!trackRef.current) return null
+    const bounds = trackRef.current.getBoundingClientRect()
+    const trackWidth = bounds.width
+    if (trackWidth <= 0) return null
+    const paddingPx = paddingRatio * trackWidth
+    const usablePx = trackWidth - paddingPx * 2
+    if (usablePx <= 0) return null
+    const raw = (clientX - bounds.left - paddingPx) / usablePx
+    return clamp(raw)
+  }
+
+  const commitPosition = (pointId, clientX) => {
+    if (!onProgressChange) return
+    const normalized = getNormalizedFromClientX(clientX)
+    if (normalized === null) return
+    onProgressChange(pointId, normalized)
+  }
+
+  const handlePointerDown = (event, pointId) => {
+    event.preventDefault()
+    setDraggingId(pointId)
+    commitPosition(pointId, event.clientX)
+    if (event.currentTarget?.setPointerCapture) {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }
+  }
+
+  const handlePointerMove = (event) => {
+    if (!draggingId) return
+    commitPosition(draggingId, event.clientX)
+  }
+
+  const handlePointerUp = (event) => {
+    if (!draggingId) return
+    if (event.currentTarget?.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    setDraggingId(null)
+  }
+
+  const handlePointerCancel = (event) => {
+    if (event.currentTarget?.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    setDraggingId(null)
+  }
+
+  return (
+    <div className="ttv-swimlane" aria-label="Time to value swimlane">
+      <div className="ttv-swimlane__axis">
+        <span>Figuring it out</span>
+        <span>Executing</span>
+      </div>
+      <div className="ttv-swimlane__track" ref={trackRef}>
+        {touchpoints.map((point) => {
+          const rawProgress = Number.isFinite(point.progress) ? point.progress : 0
+          const clampedProgress = clamp(rawProgress)
+          const leftPercent = clamp(paddingRatio + clampedProgress * usableRatio, 0, 1) * 100
+          const isHighlighted = point.id === highlightedTouchpointId
+
+          return (
+            <div key={point.id} className="ttv-lane">
+              <div
+                className={[
+                  'ttv-marker',
+                  isHighlighted && 'ttv-marker--highlighted',
+                  draggingId === point.id && 'ttv-marker--dragging',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                style={{ left: `${leftPercent}%` }}
+                role="slider"
+                tabIndex={0}
+                aria-label={point.label || 'Touchpoint'}
+                aria-valuemin={0}
+                aria-valuemax={1}
+                aria-valuenow={Number.isFinite(clampedProgress) ? clampedProgress : 0}
+                aria-valuetext={`${Math.round(clampedProgress * 100)}% along the hill`}
+                onPointerDown={(event) => handlePointerDown(event, point.id)}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerCancel}
+                onKeyDown={(event) => {
+                  if (!onProgressChange) return
+                  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                    event.preventDefault()
+                    const delta = event.key === 'ArrowLeft' ? -0.02 : 0.02
+                    onProgressChange(point.id, clamp(point.progress + delta))
+                  }
+                }}
+              >
+                <span className="ttv-marker__line" aria-hidden="true" />
+                <div className="ttv-marker__bubble">
+                  <strong>{point.label}</strong>
+                  <span>{point.summary}</span>
+                  {point.date ? (
+                    <footer>
+                      <span>{point.date}</span>
+                    </footer>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
 }
 
 export default App
