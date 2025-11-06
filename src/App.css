@@ -1,0 +1,276 @@
+.app-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 48px 32px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.app-header h1 {
+  margin: 0 0 4px;
+  font-size: 2.4rem;
+  letter-spacing: -0.03em;
+}
+
+.tagline {
+  margin: 0;
+  color: #5a6b7b;
+  font-size: 1rem;
+}
+
+.summary-card {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 18px 24px;
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 20px 45px rgba(31, 57, 83, 0.12);
+}
+
+.summary-card div {
+  display: grid;
+  gap: 6px;
+}
+
+.summary-card dt {
+  font-size: 0.85rem;
+  color: #7c8a99;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.summary-card dd {
+  margin: 0;
+  font-size: 1.9rem;
+  font-weight: 600;
+  color: #214264;
+}
+
+.app-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  gap: 32px;
+  align-items: flex-start;
+}
+
+.chart-panel {
+  display: grid;
+  gap: 12px;
+  background: #ffffff;
+  border-radius: 28px;
+  box-shadow: 0 30px 60px rgba(32, 56, 85, 0.14);
+  padding: 32px;
+}
+
+.hill-chart {
+  background: linear-gradient(180deg, #fdfdfd 0%, #f3f6fb 100%);
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 1px rgba(210, 220, 232, 0.7);
+}
+
+.hill-chart svg {
+  width: 100%;
+  height: auto;
+}
+
+.hill-label {
+  font-size: 0.75rem;
+  fill: #3f4b59;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 3px;
+  letter-spacing: -0.01em;
+}
+
+.hill-dot circle {
+  cursor: grab;
+  transition: transform 0.15s ease;
+}
+
+.hill-dot--active circle {
+  cursor: grabbing;
+  transform: scale(1.05);
+}
+
+.secondary-button {
+  border: none;
+  border-radius: 100px;
+  font-weight: 600;
+  padding: 12px 20px;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.2s ease;
+}
+
+.secondary-button {
+  background: #e8edf4;
+  color: #2f4357;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.secondary-button:hover {
+  transform: translateY(-1px);
+}
+
+.details-panel {
+  display: grid;
+  gap: 24px;
+}
+
+.tasks-card {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: 0 22px 40px rgba(39, 61, 93, 0.14);
+}
+
+.tasks-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.tasks-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+
+.tasks-card__header span {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #7c8a99;
+  background: #f0f4f9;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.tasks {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.task-item {
+  border-radius: 16px;
+  background: #f7f9fc;
+  border: 1px solid transparent;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.task-item.is-active {
+  border-color: rgba(58, 129, 205, 0.5);
+  background: #eef5ff;
+  box-shadow: inset 0 0 0 1px rgba(58, 129, 205, 0.2);
+}
+
+.task-item__button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 18px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  text-align: left;
+}
+
+.task-item__name {
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+.task-item__status {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.status-uphill {
+  background: rgba(245, 151, 49, 0.18);
+  color: #c5761b;
+}
+
+.status-downhill {
+  background: rgba(32, 177, 127, 0.18);
+  color: #138a61;
+}
+
+.add-task-form {
+  display: grid;
+  gap: 10px;
+}
+
+.add-task-form label {
+  font-weight: 600;
+  color: #445566;
+}
+
+.add-task-form__controls {
+  display: flex;
+  gap: 12px;
+}
+
+.add-task-form input {
+  flex: 1;
+  border-radius: 12px;
+  border: 1px solid rgba(138, 155, 172, 0.4);
+  padding: 10px 14px;
+  font: inherit;
+  color: inherit;
+  background: #fdfdfd;
+}
+
+.add-task-form input:focus {
+  outline: none;
+  border-color: #4a90e2;
+  box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.18);
+}
+@media (max-width: 1080px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .details-panel {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    padding: 32px 18px 48px;
+  }
+
+  .app-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .summary-card {
+    width: 100%;
+  }
+
+  .add-task-form__controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
