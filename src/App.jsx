@@ -8,34 +8,39 @@ const INITIAL_TASKS = [
   { id: 4, name: 'Audit Logs', progress: 0.18 },
 ]
 
+const DEFAULT_TIMELINE = {
+  startDate: '2024-03-01',
+  endDate: '2024-04-30',
+}
+
 const INITIAL_TOUCHPOINTS = [
   {
     id: 'internal-preview',
     label: 'Internal Preview',
     summary: 'Team dogfooding begins',
     progress: 0.22,
-    date: 'Mar 04',
+    date: '2024-03-04',
   },
   {
     id: 'beta-launch',
     label: 'Beta Launch',
     summary: 'First customers invited',
     progress: 0.48,
-    date: 'Mar 21',
+    date: '2024-03-21',
   },
   {
     id: 'ga-release',
     label: 'GA Release',
     summary: 'Public launch window',
     progress: 0.72,
-    date: 'Apr 08',
+    date: '2024-04-08',
   },
   {
     id: 'adoption-target',
     label: 'Adoption Target',
     summary: '50% active usage goal',
     progress: 0.9,
-    date: 'Apr 30',
+    date: '2024-04-30',
   },
 ]
 
@@ -43,11 +48,32 @@ function App() {
   const [tasks, setTasks] = useState(INITIAL_TASKS)
   const [selectedTaskId, setSelectedTaskId] = useState(INITIAL_TASKS[0]?.id ?? null)
   const [newTaskName, setNewTaskName] = useState('')
-  const [touchpoints, setTouchpoints] = useState(INITIAL_TOUCHPOINTS)
+  const [timelineBounds, setTimelineBounds] = useState(() => ({ ...DEFAULT_TIMELINE }))
+  const [touchpoints, setTouchpoints] = useState(() =>
+    INITIAL_TOUCHPOINTS.map((point) => {
+      const progressFromDate = point.date
+        ? computeProgressForDate(point.date, DEFAULT_TIMELINE.startDate, DEFAULT_TIMELINE.endDate)
+        : null
+      const normalizedProgress = Number.isFinite(progressFromDate)
+        ? clamp(progressFromDate)
+        : clamp(point.progress ?? 0.5)
+      const derivedDate =
+        point.date ??
+        computeDateForProgress(
+          normalizedProgress,
+          DEFAULT_TIMELINE.startDate,
+          DEFAULT_TIMELINE.endDate,
+        )
+      return {
+        ...point,
+        progress: normalizedProgress,
+        date: derivedDate,
+      }
+    }),
+  )
   const [newTouchpoint, setNewTouchpoint] = useState({
     label: '',
     summary: '',
-    date: '',
     progress: 50,
   })
 
@@ -73,6 +99,17 @@ function App() {
   const upcomingTouchpoint = useMemo(
     () => touchpoints.find((point) => point.id === upcomingTouchpointId) ?? null,
     [touchpoints, upcomingTouchpointId],
+  )
+
+  const newTouchpointProgressRatio = clamp(
+    Number.isFinite(newTouchpoint.progress) ? newTouchpoint.progress / 100 : 0.5,
+  )
+  const newTouchpointDateLabel = formatDisplayDate(
+    computeDateForProgress(
+      newTouchpointProgressRatio,
+      timelineBounds.startDate,
+      timelineBounds.endDate,
+    ),
   )
 
   const handleProgressChange = (id, progress) => {
@@ -114,10 +151,15 @@ function App() {
       return
     }
     const normalized = clamp(progress)
+    const nextDate = computeDateForProgress(
+      normalized,
+      timelineBounds.startDate,
+      timelineBounds.endDate,
+    )
     setTouchpoints((prev) =>
       prev.map((point) =>
         point.id === id
-          ? { ...point, progress: normalized }
+          ? { ...point, progress: normalized, date: nextDate }
           : point,
       ),
     )
@@ -134,17 +176,21 @@ function App() {
     event.preventDefault()
     const label = newTouchpoint.label.trim()
     const summary = newTouchpoint.summary.trim()
-    const date = newTouchpoint.date.trim()
     if (!label) return
 
     const percentValue = Number(newTouchpoint.progress)
     const progress = clamp(Number.isFinite(percentValue) ? percentValue / 100 : 0.5)
+    const computedDate = computeDateForProgress(
+      progress,
+      timelineBounds.startDate,
+      timelineBounds.endDate,
+    )
 
     const newPoint = {
       id: `touchpoint-${Date.now()}`,
       label,
       summary,
-      date,
+      date: computedDate,
       progress,
     }
 
@@ -152,8 +198,23 @@ function App() {
     setNewTouchpoint({
       label: '',
       summary: '',
-      date: '',
       progress: 50,
+    })
+  }
+
+  const handleTimelineBoundsChange = (field, value) => {
+    if (!value) {
+      return
+    }
+    setTimelineBounds((prev) => {
+      const next = normalizeTimeline({ ...prev, [field]: value })
+      setTouchpoints((prevPoints) =>
+        prevPoints.map((point) => ({
+          ...point,
+          date: computeDateForProgress(point.progress, next.startDate, next.endDate),
+        })),
+      )
+      return next
     })
   }
 
@@ -248,6 +309,12 @@ function App() {
               {selectedTask && upcomingTouchpoint ? (
                 <p className="ttv-card__hint">
                   Next up for <strong>{selectedTask.name}</strong>: {upcomingTouchpoint.label}
+                  {upcomingTouchpoint.date ? (
+                    <span className="ttv-card__hint-date">
+                      {' '}
+                      · {formatDisplayDate(upcomingTouchpoint.date)}
+                    </span>
+                  ) : null}
                 </p>
               ) : (
                 <p className="ttv-card__hint">
@@ -256,9 +323,30 @@ function App() {
               )}
             </div>
 
+            <div className="ttv-card__bounds">
+              <label className="ttv-card__bounds-field">
+                <span>Timeline start</span>
+                <input
+                  type="date"
+                  value={timelineBounds.startDate}
+                  onChange={(event) => handleTimelineBoundsChange('startDate', event.target.value)}
+                />
+              </label>
+              <label className="ttv-card__bounds-field">
+                <span>Timeline end</span>
+                <input
+                  type="date"
+                  value={timelineBounds.endDate}
+                  onChange={(event) => handleTimelineBoundsChange('endDate', event.target.value)}
+                />
+              </label>
+            </div>
+
             <ul className="ttv-card__list">
               {touchpoints.map((point) => {
-                const percent = Math.round(point.progress * 100)
+                const percent = Number.isFinite(point.progress)
+                  ? Math.round(point.progress * 100)
+                  : 0
                 const isHighlighted = point.id === upcomingTouchpointId
                 return (
                   <li
@@ -281,17 +369,6 @@ function App() {
                           }
                         />
                       </label>
-                      <label className="ttv-touchpoint__field">
-                        <span>Date</span>
-                        <input
-                          type="text"
-                          value={point.date}
-                          onChange={(event) =>
-                            handleTouchpointFieldChange(point.id, 'date', event.target.value)
-                          }
-                          placeholder="Apr 08"
-                        />
-                      </label>
                     </div>
 
                     <label className="ttv-touchpoint__field">
@@ -307,7 +384,14 @@ function App() {
                     </label>
 
                     <div className="ttv-touchpoint__placement">
-                      <span className="ttv-touchpoint__percent">{percent}% along the hill</span>
+                      <div className="ttv-touchpoint__placement-meta">
+                        <span className="ttv-touchpoint__percent">{percent}% along the hill</span>
+                        {point.date ? (
+                          <span className="ttv-touchpoint__date">
+                            {formatDisplayDate(point.date)}
+                          </span>
+                        ) : null}
+                      </div>
                       <span className="ttv-touchpoint__hint">Drag the marker to adjust</span>
                     </div>
                   </li>
@@ -331,12 +415,6 @@ function App() {
                   onChange={(event) => handleNewTouchpointChange('summary', event.target.value)}
                   placeholder="Who benefits?"
                 />
-                <input
-                  type="text"
-                  value={newTouchpoint.date}
-                  onChange={(event) => handleNewTouchpointChange('date', event.target.value)}
-                  placeholder="May 10"
-                />
               </div>
               <div className="add-touchpoint-form__controls">
                 <div className="add-touchpoint-form__slider">
@@ -351,7 +429,12 @@ function App() {
                       handleNewTouchpointChange('progress', Number(event.target.value))
                     }
                   />
-                  <span>{Math.round(newTouchpoint.progress)}% along the hill</span>
+                  <div className="add-touchpoint-form__slider-info">
+                    <span>{Math.round(newTouchpoint.progress)}% along the hill</span>
+                    {newTouchpointDateLabel ? (
+                      <span className="add-touchpoint-form__date">{newTouchpointDateLabel}</span>
+                    ) : null}
+                  </div>
                 </div>
                 <button type="submit" className="secondary-button">
                   Add milestone
@@ -525,8 +608,89 @@ function hillPoint({ progress, width, paddingX, baseY, amplitude }) {
   return { x, y }
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000
+
 function clamp(value, min = 0, max = 1) {
   return Math.min(max, Math.max(min, value))
+}
+
+function parseISODate(value) {
+  if (!value) {
+    return null
+  }
+  const [year, month, day] = value.split('-').map(Number)
+  if (!year || !month || !day) {
+    return null
+  }
+  return new Date(Date.UTC(year, month - 1, day))
+}
+
+function formatISODate(date) {
+  const year = date.getUTCFullYear()
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(date.getUTCDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function computeDateForProgress(progress, startISO, endISO) {
+  const startDate = parseISODate(startISO)
+  const endDate = parseISODate(endISO)
+  if (!startDate || !endDate) {
+    return ''
+  }
+  const totalDays = Math.max(0, Math.round((endDate.getTime() - startDate.getTime()) / MS_PER_DAY))
+  if (totalDays === 0) {
+    return formatISODate(startDate)
+  }
+  const clampedProgress = clamp(progress ?? 0.5)
+  const offsetDays = Math.round(totalDays * clampedProgress)
+  const targetDate = new Date(startDate)
+  targetDate.setUTCDate(startDate.getUTCDate() + offsetDays)
+  if (targetDate.getTime() > endDate.getTime()) {
+    return formatISODate(endDate)
+  }
+  return formatISODate(targetDate)
+}
+
+function computeProgressForDate(dateISO, startISO, endISO) {
+  const startDate = parseISODate(startISO)
+  const endDate = parseISODate(endISO)
+  const targetDate = parseISODate(dateISO)
+  if (!startDate || !endDate || !targetDate) {
+    return 0.5
+  }
+  const totalDuration = endDate.getTime() - startDate.getTime()
+  if (totalDuration <= 0) {
+    return 0
+  }
+  const elapsed = targetDate.getTime() - startDate.getTime()
+  return clamp(elapsed / totalDuration)
+}
+
+function formatDisplayDate(value) {
+  const date = parseISODate(value)
+  if (!date) {
+    return ''
+  }
+  return date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: '2-digit',
+  })
+}
+
+function normalizeTimeline(bounds) {
+  const startDate = parseISODate(bounds.startDate)
+  const endDate = parseISODate(bounds.endDate)
+  if (!startDate || !endDate) {
+    return bounds
+  }
+  if (startDate.getTime() <= endDate.getTime()) {
+    return bounds
+  }
+  return {
+    startDate: bounds.endDate,
+    endDate: bounds.startDate,
+  }
 }
 
 function bellCurveHeight(progress) {
@@ -616,6 +780,10 @@ function TTVSwimlane({
           const clampedProgress = clamp(rawProgress)
           const leftPercent = clamp(paddingRatio + clampedProgress * usableRatio, 0, 1) * 100
           const isHighlighted = point.id === highlightedTouchpointId
+          const dateLabel = formatDisplayDate(point.date)
+          const percentValue = Number.isFinite(clampedProgress)
+            ? Math.round(clampedProgress * 100)
+            : 0
 
           return (
             <div key={point.id} className="ttv-lane">
@@ -634,7 +802,9 @@ function TTVSwimlane({
                 aria-valuemin={0}
                 aria-valuemax={1}
                 aria-valuenow={Number.isFinite(clampedProgress) ? clampedProgress : 0}
-                aria-valuetext={`${Math.round(clampedProgress * 100)}% along the hill`}
+                aria-valuetext={`${percentValue}% along the hill${
+                  dateLabel ? `, ${dateLabel}` : ''
+                }`}
                 onPointerDown={(event) => handlePointerDown(event, point.id)}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
@@ -644,7 +814,7 @@ function TTVSwimlane({
                   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
                     event.preventDefault()
                     const delta = event.key === 'ArrowLeft' ? -0.02 : 0.02
-                    onProgressChange(point.id, clamp(point.progress + delta))
+                    onProgressChange(point.id, clamp((point.progress ?? 0) + delta))
                   }
                 }}
               >
@@ -652,9 +822,9 @@ function TTVSwimlane({
                 <div className="ttv-marker__bubble">
                   <strong>{point.label}</strong>
                   <span>{point.summary}</span>
-                  {point.date ? (
+                  {dateLabel ? (
                     <footer>
-                      <span>{point.date}</span>
+                      <span>{dateLabel}</span>
                     </footer>
                   ) : null}
                 </div>

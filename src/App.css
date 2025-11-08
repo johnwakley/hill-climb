@@ -270,6 +270,46 @@
   color: #5b7087;
 }
 
+.ttv-card__bounds {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.ttv-card__bounds-field {
+  display: grid;
+  gap: 6px;
+  min-width: 180px;
+}
+
+.ttv-card__bounds-field span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #7b8da2;
+}
+
+.ttv-card__bounds-field input {
+  border-radius: 10px;
+  border: 1px solid rgba(148, 165, 186, 0.5);
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  background: #ffffff;
+}
+
+.ttv-card__bounds-field input:focus {
+  outline: none;
+  border-color: #4a90e2;
+  box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.18);
+}
+
+.ttv-card__hint-date {
+  color: #4a6076;
+  font-weight: 600;
+}
+
 .ttv-card__list {
   display: grid;
   gap: 14px;
@@ -338,8 +378,20 @@
   color: #506175;
 }
 
+.ttv-touchpoint__placement-meta {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
 .ttv-touchpoint__percent {
   font-weight: 600;
+}
+
+.ttv-touchpoint__date {
+  font-weight: 600;
+  color: #2f4a73;
 }
 
 .ttv-touchpoint__hint {
@@ -393,6 +445,19 @@
 
 .add-touchpoint-form__slider input[type='range'] {
   flex: 1;
+}
+
+.add-touchpoint-form__slider-info {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.add-touchpoint-form__date {
+  font-size: 0.78rem;
+  color: #2f4a73;
+  font-weight: 600;
 }
 
 .tasks-card__header {
