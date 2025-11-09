@@ -839,6 +839,7 @@ function TTVSwimlane({
 
   const trackRef = useRef(null)
   const [draggingId, setDraggingId] = useState(null)
+  const [dragBounds, setDragBounds] = useState({ min: 0, max: 1 })
   const paddingRatio = width > 0 ? paddingX / width : 0
   const usableRatio = Math.max(0, 1 - paddingRatio * 2)
 
@@ -854,17 +855,22 @@ function TTVSwimlane({
     return clamp(raw)
   }
 
-  const commitPosition = (pointId, clientX) => {
+  const commitPosition = (pointId, clientX, minProgress = 0, maxProgress = 1) => {
     if (!onProgressChange) return
     const normalized = getNormalizedFromClientX(clientX)
     if (normalized === null) return
-    onProgressChange(pointId, normalized)
+    const bounded = clamp(normalized, minProgress, maxProgress)
+    onProgressChange(pointId, bounded)
   }
 
-  const handlePointerDown = (event, pointId) => {
+  const handlePointerDown = (event, pointId, minProgress = 0, maxProgress = 1) => {
     event.preventDefault()
     setDraggingId(pointId)
-    commitPosition(pointId, event.clientX)
+    setDragBounds({
+      min: clamp(minProgress, 0, 1),
+      max: clamp(maxProgress, 0, 1),
+    })
+    commitPosition(pointId, event.clientX, minProgress, maxProgress)
     if (event.currentTarget?.setPointerCapture) {
       event.currentTarget.setPointerCapture(event.pointerId)
     }
@@ -872,7 +878,7 @@ function TTVSwimlane({
 
   const handlePointerMove = (event) => {
     if (!draggingId) return
-    commitPosition(draggingId, event.clientX)
+    commitPosition(draggingId, event.clientX, dragBounds.min, dragBounds.max)
   }
 
   const handlePointerUp = (event) => {
@@ -881,6 +887,7 @@ function TTVSwimlane({
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
     setDraggingId(null)
+    setDragBounds({ min: 0, max: 1 })
   }
 
   const handlePointerCancel = (event) => {
@@ -888,6 +895,7 @@ function TTVSwimlane({
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
     setDraggingId(null)
+    setDragBounds({ min: 0, max: 1 })
   }
 
   return (
@@ -897,7 +905,7 @@ function TTVSwimlane({
         <span>Executing</span>
       </div>
       <div className="ttv-swimlane__track" ref={trackRef}>
-        {touchpoints.map((point) => {
+        {touchpoints.map((point, index) => {
           const rawProgress = Number.isFinite(point.progress) ? point.progress : 0
           const clampedProgress = clamp(rawProgress)
           const leftPercent = clamp(paddingRatio + clampedProgress * usableRatio, 0, 1) * 100
@@ -906,6 +914,20 @@ function TTVSwimlane({
           const percentValue = Number.isFinite(clampedProgress)
             ? Math.round(clampedProgress * 100)
             : 0
+          const previousProgress =
+            index > 0
+              ? clamp(Number.isFinite(touchpoints[index - 1].progress) ? touchpoints[index - 1].progress : 0)
+              : 0
+          const nextProgress =
+            index < touchpoints.length - 1
+              ? clamp(Number.isFinite(touchpoints[index + 1].progress) ? touchpoints[index + 1].progress : 1)
+              : 1
+          const minNeighbor = previousProgress
+          const maxNeighbor = nextProgress
+          const bounds =
+            minNeighbor <= maxNeighbor
+              ? { min: minNeighbor, max: maxNeighbor }
+              : { min: clampedProgress, max: clampedProgress }
 
           return (
             <div key={point.id} className="ttv-lane">
@@ -927,7 +949,7 @@ function TTVSwimlane({
                 aria-valuetext={`${percentValue}% along the hill${
                   dateLabel ? `, ${dateLabel}` : ''
                 }`}
-                onPointerDown={(event) => handlePointerDown(event, point.id)}
+                onPointerDown={(event) => handlePointerDown(event, point.id, bounds.min, bounds.max)}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
                 onPointerCancel={handlePointerCancel}
@@ -936,7 +958,8 @@ function TTVSwimlane({
                   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
                     event.preventDefault()
                     const delta = event.key === 'ArrowLeft' ? -0.02 : 0.02
-                    onProgressChange(point.id, clamp((point.progress ?? 0) + delta))
+                    const adjusted = clamp((point.progress ?? 0) + delta, bounds.min, bounds.max)
+                    onProgressChange(point.id, adjusted)
                   }
                 }}
               >
