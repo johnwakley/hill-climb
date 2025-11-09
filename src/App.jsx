@@ -144,6 +144,16 @@ function App() {
     setSelectedTaskId(id)
   }
 
+  const handleDeleteTask = (id) => {
+    setTasks((prev) => {
+      const nextTasks = prev.filter((task) => task.id !== id)
+      if (!nextTasks.find((task) => task.id === selectedTaskId)) {
+        setSelectedTaskId(nextTasks[0]?.id ?? null)
+      }
+      return nextTasks
+    })
+  }
+
   const handleAddTask = (event) => {
     event.preventDefault()
     const name = newTaskName.trim()
@@ -315,21 +325,31 @@ function App() {
                     .filter(Boolean)
                     .join(' ')}
                 >
-                  <button
-                    type="button"
-                    className="task-item__button"
-                    onClick={() => handleSelectTask(task.id)}
-                  >
-                    <span className="task-item__name">{task.name}</span>
-                    <span
-                      className={[
-                        'task-item__status',
-                        task.progress < 0.5 ? 'status-uphill' : 'status-downhill',
-                      ].join(' ')}
+                  <div className="task-item__row">
+                    <button
+                      type="button"
+                      className="task-item__button"
+                      onClick={() => handleSelectTask(task.id)}
                     >
-                      {task.progress < 0.5 ? 'Figuring it out' : 'Executing'}
-                    </span>
-                  </button>
+                      <span className="task-item__name">{task.name}</span>
+                      <span
+                        className={[
+                          'task-item__status',
+                          task.progress < 0.5 ? 'status-uphill' : 'status-downhill',
+                        ].join(' ')}
+                      >
+                        {task.progress < 0.5 ? 'Figuring it out' : 'Executing'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="task-item__delete"
+                      aria-label={`Delete ${task.name}`}
+                      onClick={() => handleDeleteTask(task.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
                   {task.id === selectedTaskId ? (
                     <div className="task-finance">
                       <div className="task-finance__header">
