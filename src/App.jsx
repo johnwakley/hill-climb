@@ -593,11 +593,21 @@ function HillChart({
     event.target.setPointerCapture(event.pointerId)
   }
 
+  const mapClientPointToSvg = (event) => {
+    if (!svgRef.current) return null
+    const point = svgRef.current.createSVGPoint()
+    point.x = event.clientX
+    point.y = event.clientY
+    const ctm = svgRef.current.getScreenCTM()
+    if (!ctm) return null
+    return point.matrixTransform(ctm.inverse())
+  }
+
   const handlePointerMove = (event) => {
     if (!draggingId || !svgRef.current) return
-    const bounds = svgRef.current.getBoundingClientRect()
-    if (bounds.width <= 0) return
-    const relativeX = ((event.clientX - bounds.left) / bounds.width) * width
+    const svgPoint = mapClientPointToSvg(event)
+    if (!svgPoint) return
+    const relativeX = svgPoint.x
     const normalized = clamp(
       (relativeX - paddingX) / (width - paddingX * 2),
     )
@@ -642,13 +652,7 @@ function HillChart({
         />
 
         {tasks.map((task) => {
-          const { x, y } = hillPoint({
-            progress: task.progress,
-            width,
-            paddingX,
-            baseY,
-            amplitude,
-          })
+          const { x, y } = getHillPointFromSamples(task.progress, hillPoints)
           const isActive = task.id === selectedTaskId
           const color = task.progress < 0.5 ? '#f59731' : '#20b17f'
           return (
@@ -700,6 +704,30 @@ function hillPoint({ progress, width, paddingX, baseY, amplitude }) {
   const x = paddingX + clamped * chartWidth
   const y = baseY - bellCurveHeight(clamped) * amplitude
   return { x, y }
+}
+
+function getHillPointFromSamples(progress, points) {
+  if (!points || points.length === 0) {
+    return { x: 0, y: 0 }
+  }
+  const clamped = clamp(progress)
+  const maxIndex = points.length - 1
+  const scaledIndex = clamped * maxIndex
+  const lowerIndex = Math.floor(scaledIndex)
+  const upperIndex = Math.min(maxIndex, Math.ceil(scaledIndex))
+  const ratio = scaledIndex - lowerIndex
+  const start = points[lowerIndex] ?? points[0]
+  const end = points[upperIndex] ?? points[points.length - 1]
+  if (!start || !end) {
+    return points[0]
+  }
+  if (lowerIndex === upperIndex) {
+    return start
+  }
+  return {
+    x: start.x + (end.x - start.x) * ratio,
+    y: start.y + (end.y - start.y) * ratio,
+  }
 }
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
