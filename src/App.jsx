@@ -267,9 +267,13 @@ function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <div>
-          <h1>Hill Chart</h1>
+        <div className="app-header__intro">
+          <h1>🏁 Hill Climb</h1>
           <p className="tagline">Track progress from figuring it out to executing.</p>
+          <p className="lead">
+            Marry the momentum of Hill Charts with Time-to-Value milestones and qualitative ROI signals to see
+            which bets crest the hill fastest and why they matter to customers.
+          </p>
         </div>
         <dl className="summary-card">
           <div>

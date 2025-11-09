@@ -8,13 +8,18 @@
 }
 
 .app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
   gap: 24px;
+  align-items: start;
 }
 
-.app-header h1 {
+.app-header__intro {
+  display: grid;
+  gap: 8px;
+}
+
+.app-header__intro h1 {
   margin: 0 0 4px;
   font-size: 2.4rem;
   letter-spacing: -0.03em;
@@ -24,6 +29,13 @@
   margin: 0;
   color: #5a6b7b;
   font-size: 1rem;
+}
+
+.lead {
+  margin: 0;
+  font-size: 1.02rem;
+  color: #2f4357;
+  max-width: 52ch;
 }
 
 .summary-card {
@@ -680,16 +692,15 @@
   .details-panel {
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   }
+
+  .app-header {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 720px) {
   .app-shell {
     padding: 32px 18px 48px;
-  }
-
-  .app-header {
-    flex-direction: column;
-    align-items: stretch;
   }
 
   .summary-card {
