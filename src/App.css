@@ -58,10 +58,18 @@
 
 .summary-card__roi {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 0.85rem;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.82rem;
   color: #536378;
+  align-items: baseline;
+}
+
+.summary-card__roi strong {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  color: #7c8a99;
 }
 
 .summary-card__roi em {
@@ -284,12 +292,6 @@
   color: #1f3950;
 }
 
-.task-finance__grid {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: 1fr;
-}
-
 .task-finance__field {
   display: grid;
   gap: 6px;
@@ -302,7 +304,8 @@
   color: #7b8da2;
 }
 
-.task-finance__field input {
+.task-finance__field input,
+.task-finance__field select {
   border-radius: 10px;
   border: 1px solid rgba(148, 165, 186, 0.5);
   padding: 8px 10px;
@@ -311,10 +314,16 @@
   background: #ffffff;
 }
 
-.task-finance__field input:focus {
+.task-finance__field input:focus,
+.task-finance__field select:focus {
   outline: none;
   border-color: #4a90e2;
   box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.18);
+}
+
+.task-finance__field small {
+  font-size: 0.75rem;
+  color: #4a6076;
 }
 
 .ttv-card {

@@ -1,35 +1,27 @@
 import { useMemo, useRef, useState } from 'react'
 import './App.css'
 
+const ROI_LEVELS = [
+  { value: 'high', label: 'High ROI', description: 'Large payoff with meaningful customer impact.' },
+  { value: 'medium', label: 'Medium ROI', description: 'Solid win that still advances outcomes.' },
+  { value: 'low', label: 'Low ROI', description: 'Nice-to-have or foundational investment.' },
+]
+
+const ROI_LABEL_MAP = ROI_LEVELS.reduce((acc, level) => {
+  acc[level.value] = level.label
+  return acc
+}, {})
+
 const INITIAL_TASKS = [
-  { id: 1, name: 'Notification: Delivery', progress: 0.82, value: 145000, cost: 52000 },
-  { id: 2, name: 'Notification: Front-end UX', progress: 0.42, value: 86000, cost: 38000 },
-  { id: 3, name: 'Calendar Sync', progress: 0.64, value: 120000, cost: 47000 },
-  { id: 4, name: 'Audit Logs', progress: 0.18, value: 68000, cost: 31000 },
+  { id: 1, name: 'Notification: Delivery', progress: 0.82, roiLevel: 'high' },
+  { id: 2, name: 'Notification: Front-end UX', progress: 0.42, roiLevel: 'medium' },
+  { id: 3, name: 'Calendar Sync', progress: 0.64, roiLevel: 'high' },
+  { id: 4, name: 'Audit Logs', progress: 0.18, roiLevel: 'low' },
 ]
 
 const DEFAULT_TIMELINE = {
   startDate: '2024-03-01',
   endDate: '2024-04-30',
-}
-
-const currencyFormatter = new Intl.NumberFormat(undefined, {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-})
-
-function formatCurrency(value) {
-  return currencyFormatter.format(Math.max(0, Math.round(value ?? 0)))
-}
-
-function formatRoi(value, cost) {
-  if (!cost || cost <= 0) {
-    return 'ROI —'
-  }
-  const roi = ((value - cost) / cost) * 100
-  const formatted = `${roi >= 0 ? '+' : ''}${Math.round(roi)}% ROI`
-  return formatted
 }
 
 const INITIAL_TOUCHPOINTS = [
@@ -98,14 +90,15 @@ function App() {
 
   const totals = useMemo(() => {
     const initial = {
-      uphill: { count: 0, value: 0, cost: 0 },
-      downhill: { count: 0, value: 0, cost: 0 },
+      uphill: { count: 0, roi: { high: 0, medium: 0, low: 0 } },
+      downhill: { count: 0, roi: { high: 0, medium: 0, low: 0 } },
     }
     return tasks.reduce((acc, task) => {
-      const bucket = task.progress < 0.5 ? 'uphill' : 'downhill'
-      acc[bucket].count += 1
-      acc[bucket].value += task.value ?? 0
-      acc[bucket].cost += task.cost ?? 0
+      const bucketName = task.progress < 0.5 ? 'uphill' : 'downhill'
+      const bucket = acc[bucketName]
+      bucket.count += 1
+      const roiLevel = ROI_LABEL_MAP[task.roiLevel] ? task.roiLevel : 'medium'
+      bucket.roi[roiLevel] += 1
       return acc
     }, initial)
   }, [tasks])
@@ -160,7 +153,7 @@ function App() {
       const nextId = prev.length ? Math.max(...prev.map((item) => item.id)) + 1 : 1
       const nextTasks = [
         ...prev,
-        { id: nextId, name, progress: 0.12, value: 0, cost: 0 },
+        { id: nextId, name, progress: 0.12, roiLevel: 'medium' },
       ]
       setSelectedTaskId(nextId)
       return nextTasks
@@ -168,14 +161,13 @@ function App() {
     setNewTaskName('')
   }
 
-  const handleTaskFinancialChange = (id, field, rawValue) => {
-    const numericValue = Number(rawValue)
+  const handleTaskRoiChange = (id, roiLevel) => {
     setTasks((prev) =>
       prev.map((task) =>
         task.id === id
           ? {
               ...task,
-              [field]: Number.isFinite(numericValue) ? Math.max(0, numericValue) : 0,
+              roiLevel,
             }
           : task,
       ),
@@ -274,16 +266,20 @@ function App() {
             <dt>Figuring it out</dt>
             <dd>{totals.uphill.count}</dd>
             <span className="summary-card__roi">
-              {formatCurrency(totals.uphill.value)} value · {formatCurrency(totals.uphill.cost)} cost
-              <em>{formatRoi(totals.uphill.value, totals.uphill.cost)}</em>
+              <strong>ROI mix</strong>
+              <em>High {totals.uphill.roi.high}</em>
+              <em>Med {totals.uphill.roi.medium}</em>
+              <em>Low {totals.uphill.roi.low}</em>
             </span>
           </div>
           <div>
             <dt>Executing</dt>
             <dd>{totals.downhill.count}</dd>
             <span className="summary-card__roi">
-              {formatCurrency(totals.downhill.value)} value · {formatCurrency(totals.downhill.cost)} cost
-              <em>{formatRoi(totals.downhill.value, totals.downhill.cost)}</em>
+              <strong>ROI mix</strong>
+              <em>High {totals.downhill.roi.high}</em>
+              <em>Med {totals.downhill.roi.medium}</em>
+              <em>Low {totals.downhill.roi.low}</em>
             </span>
           </div>
         </dl>
@@ -337,35 +333,26 @@ function App() {
                   {task.id === selectedTaskId ? (
                     <div className="task-finance">
                       <div className="task-finance__header">
-                        <h3>Value & Cost</h3>
-                        <span>{formatRoi(task.value ?? 0, task.cost ?? 0)}</span>
+                        <h3>ROI signal</h3>
+                        <span>{getRoiLabel(task.roiLevel)}</span>
                       </div>
-                      <div className="task-finance__grid">
-                        <label className="task-finance__field">
-                          <span>Expected value</span>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1000"
-                            value={task.value ?? 0}
-                            onChange={(event) =>
-                              handleTaskFinancialChange(task.id, 'value', event.target.value)
-                            }
-                          />
-                        </label>
-                        <label className="task-finance__field">
-                          <span>Investment cost</span>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1000"
-                            value={task.cost ?? 0}
-                            onChange={(event) =>
-                              handleTaskFinancialChange(task.id, 'cost', event.target.value)
-                            }
-                          />
-                        </label>
-                      </div>
+                      <label className="task-finance__field">
+                        <span>Relative ROI</span>
+                        <select
+                          value={task.roiLevel ?? 'medium'}
+                          onChange={(event) => handleTaskRoiChange(task.id, event.target.value)}
+                        >
+                          {ROI_LEVELS.map((level) => (
+                            <option key={level.value} value={level.value}>
+                              {level.label}
+                            </option>
+                          ))}
+                        </select>
+                        <small>
+                          {ROI_LEVELS.find((level) => level.value === task.roiLevel)?.description ??
+                            ROI_LEVELS[1].description}
+                        </small>
+                      </label>
                     </div>
                   ) : null}
                 </li>
@@ -924,3 +911,6 @@ function TTVSwimlane({
 }
 
 export default App
+function getRoiLabel(level) {
+  return ROI_LABEL_MAP[level] ?? ROI_LABEL_MAP.medium ?? 'ROI signal'
+}
