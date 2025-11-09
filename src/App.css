@@ -56,6 +56,20 @@
   color: #214264;
 }
 
+.summary-card__roi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+  color: #536378;
+}
+
+.summary-card__roi em {
+  font-style: normal;
+  font-weight: 600;
+  color: #1f3950;
+}
+
 .app-layout {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
@@ -242,6 +256,65 @@
   border-radius: 24px;
   padding: 28px;
   box-shadow: 0 22px 40px rgba(39, 61, 93, 0.14);
+}
+
+.task-finance {
+  border: 1px solid rgba(196, 206, 220, 0.8);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  background: #f7f9fc;
+}
+
+.task-finance__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.task-finance__header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.task-finance__header span {
+  font-weight: 600;
+  color: #1f3950;
+}
+
+.task-finance__grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.task-finance__field {
+  display: grid;
+  gap: 6px;
+}
+
+.task-finance__field span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #7b8da2;
+}
+
+.task-finance__field input {
+  border-radius: 10px;
+  border: 1px solid rgba(148, 165, 186, 0.5);
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  background: #ffffff;
+}
+
+.task-finance__field input:focus {
+  outline: none;
+  border-color: #4a90e2;
+  box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.18);
 }
 
 .ttv-card {
