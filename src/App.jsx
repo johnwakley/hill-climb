@@ -596,9 +596,10 @@ function HillChart({
   const handlePointerMove = (event) => {
     if (!draggingId || !svgRef.current) return
     const bounds = svgRef.current.getBoundingClientRect()
-    const x = event.clientX - bounds.left
+    if (bounds.width <= 0) return
+    const relativeX = ((event.clientX - bounds.left) / bounds.width) * width
     const normalized = clamp(
-      (x - paddingX) / (width - paddingX * 2),
+      (relativeX - paddingX) / (width - paddingX * 2),
     )
     onProgressChange(draggingId, normalized)
   }
